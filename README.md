@@ -273,7 +273,7 @@ Feature extraction uses TSFresh:
 
 ## License
 
-See `LICENSE`.
+This code is not yet licensed for reuse. All rights are reserved by the authors and the Al-Ali laboratory. For permission to use or share it, contact Dr. Hassan Al-Ali.
 
 ## Acknowledgments
 
