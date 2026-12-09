@@ -1,0 +1,77 @@
+# CKS pipeline configuration.
+# Every setting that changes a reported number lives here.
+
+paths:
+  project_root: null          # null = this folder
+  data_subdir: data           # the *_out.xlsx trial files, flat
+  animal_key_file: animal_data_key.xlsx
+  animal_key: animal_data_key.xlsx
+  output_subdir: outputs
+
+# Which column of the animal key means what. Point these at your own headers
+# rather than renaming columns in the spreadsheet.
+schema_mapping:
+  animal_id_col: "Animal ID"
+  timepoint_days_col: "Timepoint (days)"
+  filename_col: "FileName"
+  treatment_group_col: "Treatment Groups"
+  run_number_col: "Trial"
+  condition_col: "Condition"
+  date_code_col: null
+  baseline_timepoint_value: 0
+  injury_status_col: null
+  injury_status_baseline_label: null
+  injury_status_injured_label: null
+
+reference:
+  # The timepoint representing maximum deficit. CKS is scaled so this is 0
+  # and baseline is 100. Results are sensitive to this choice -- moving it
+  # later discards the early recovery window -- so it should be fixed on
+  # experimental grounds before analysis, not tuned.
+  injury_reference_timepoint: 7
+  reference_group: "Vehicle"
+  scenario_override: null
+
+filename_parsing:
+  delimiter: "_"
+  field_order: [date_code, animal_id, timepoint_label, run_number]
+
+extraction:
+  n_jobs: auto
+  n_io_workers: auto
+  fdr_level: 0.01                 # injury-relevance FDR
+  target_n_features: 500          # keep the N most injury-relevant...
+  top_k_per_original_feature: 20  # ...capped per gait parameter, for diversity
+  drop_degenerate_series: auto
+  chunk_size: 200                 # trials per extraction chunk; lower if RAM-bound
+
+transform_select_advanced:
+  skew_threshold: 1.0
+  min_timepoints_per_animal_for_slope: 3
+
+recovery_scores:
+  n_pcs: 10                       # PCs entering the Mahalanobis distance
+  # mahalanobis = CKS (primary). axis_l1 = CKS_C, |along-axis| + off-axis
+  # distance in the same whitened space (sensitivity only); its outputs go to
+  # outputs/CKS_C/ so they cannot overwrite or be mistaken for CKS.
+  metric: mahalanobis
+
+analysis:
+  # Dose levels in increasing order. The primary test asks whether recovery
+  # increases monotonically across these, which is one test over all animals
+  # rather than a set of pairwise contrasts needing correction.
+  dose_order:
+    Vehicle: 0
+    LoDose: 1
+    HiDose: 2
+  n_shuffles: 10000               # permutation null for the confirmatory pass
+
+feature_profile:
+  top_n: 20                       # features shown in feature_profile.png; the csv has all
+
+visualize_scores:
+  group_colors: {}                # {group: "#rrggbb"}; empty = default palette
+
+reproducibility:
+  use_fixed_lambdas: false
+  fixed_lambdas_file: fixed_lambdas.json
